@@ -1,0 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  color-scheme: dark;
+  --ct-bg: #11120f;
+  --ct-bg-2: #191a16;
+  --ct-surface: #20211c;
+  --ct-raised: #292a23;
+  --ct-hover: #323329;
+  --ct-border: #454438;
+  --ct-subtle: #34352d;
+  --ct-text: #f0e9d8;
+  --ct-muted: #b5ad9b;
+  --ct-quiet: #827c6f;
+  --ct-gold: #c49a52;
+  --ct-gold-2: #d8b66e;
+  --ct-red: #d45d54;
+  --ct-green: #55a978;
+  --ct-wood-light: #c9b58f;
+  --ct-wood-dark: #70563d;
+  --ct-frame: #3b291d;
+  --ct-shadow: 0 14px 34px rgba(0,0,0,.25);
+  --ct-radius-sm: 6px;
+  --ct-radius-md: 8px;
+  --ct-radius-lg: 11px;
+  --ct-space-1: 4px;
+  --ct-space-2: 8px;
+  --ct-space-3: 12px;
+  --ct-space-4: 16px;
+  --ct-space-5: 20px;
+  --ct-font-body: Inter, system-ui, sans-serif;
+  --ct-font-display: Cinzel, Georgia, serif;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --ct-bg: #e9e2d2;
+  --ct-bg-2: #ded5c2;
+  --ct-surface: #f5f0e4;
+  --ct-raised: #fff9ec;
+  --ct-hover: #ede4d1;
+  --ct-border: #c9bfa9;
+  --ct-subtle: #dcd2be;
+  --ct-text: #29271f;
+  --ct-muted: #615b4e;
+  --ct-quiet: #898171;
+  --ct-gold: #956b2e;
+  --ct-gold-2: #ae803d;
+  --ct-red: #c64f47;
+  --ct-green: #39845b;
+  --ct-wood-light: #d7c49d;
+  --ct-wood-dark: #806247;
+  --ct-frame: #4b3425;
+  --ct-shadow: 0 12px 28px rgba(67,48,22,.12);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--ct-bg);
+  color: var(--ct-text);
+  font-family: var(--ct-font-body);
+}
+button { font: inherit; }

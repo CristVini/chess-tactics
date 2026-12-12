@@ -1,0 +1,51 @@
+node_modules/
+dist/
+.env.git
+*.local
+.DS_Store
+.vite/
+
+# Perfil Hermes — não são do projeto Chess Tactics
+skills/
+plugins/
+cron/
+memories/
+sessions/
+attachments/
+audio_cache/
+composer-pastes/
+credentials/
+gateway.lock
+image_cache/
+platforms/
+plugin-update-checks/
+backups/
+home/
+hooks/
+skins/
+runtime/
+workspace/
+
+# Banco e estado
+state.db
+state.db-shm
+state.db-wal
+*.db
+*.lock
+
+# Logs
+logs/
+
+# Arquivos de perfil
+.env
+.env.lock
+auth.json
+auth.lock
+config.yaml
+log_hash_salt
+profile.yaml
+provider_models_cache.json
+provider_models_cache.json.lock
+SOUL.md
+projects.db
+
