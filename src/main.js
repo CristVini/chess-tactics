@@ -2,9 +2,12 @@
  * Chess Tactics — MVP
  * Ponto de entrada da aplicação.
  *
- * Arquitetura (conforme MVP.md):
- *   UI  →  GameManager  →  sistemas de domínio
+ * Arquitetura (conforme MVP.md seção 7.4):
+ *   UI  →  GameManager  →  sistemas de domínio (ChessEngine, etc.)
  *   UI NUNCA altera o GameState diretamente.
+ *
+ * Este arquivo importa o GameManager real e a UI library, conectando os
+ * callbacks da UI aos comandos do Game Core via dispatcher.
  */
 
 import {
@@ -20,69 +23,70 @@ import {
   UnitStats,
   SectionLabel,
   Button,
-} from './src/ui/src/index.js'
+} from './ui/src/index.js'
+
+import { GameManager, COMMAND_TYPES } from './src/core/GameManager.js'
 
 // ---------------------------------------------------------------------------
-// Game Core stub (substituir pelas implementações reais em src/core/)
+// Instância única do Game Core
 // ---------------------------------------------------------------------------
 
-const state = {
-  matchId: '0018',
-  difficulty: 'NORMAL',
-  coins: 24,
-  turn: 6,
-  phase: 'Planejamento',
-  board: Array.from({ length: 8 }, () => Array(8).fill(null)),
-  selectedSquare: { row: 3, col: 3 },
-  legalMoves: [
-    { row: 4, col: 3 },
-    { row: 4, col: 4 },
-    { row: 2, col: 3 },
-  ],
-  lastMove: { from: { row: 6, col: 3 }, to: { row: 3, col: 3 } },
-  selectedUnit: {
-    id: 'r1-white',
-    type: 'rook',
-    side: 'white',
-    name: 'Guardião',
-    level: 2,
-    art: '♜',
-    stats: { hp: 130, maxHp: 130, atk: 22, def: 15, spd: 5 },
-  },
-  reserve: [
-    { unit: { id: 'p1', type: 'pawn', side: 'white', name: 'Soldado', level: 1, art: '♟', stats: { hp: 60, maxHp: 60, atk: 12, def: 5, spd: 7 } } },
-    { unit: { id: 'p2', type: 'pawn', side: 'white', name: 'Soldado', level: 1, art: '♟', stats: { hp: 60, maxHp: 60, atk: 12, def: 5, spd: 7 } } },
-    { unit: { id: 'n1', type: 'knight', side: 'white', name: 'Cavaleiro', level: 1, art: '♞', stats: { hp: 90, maxHp: 90, atk: 20, def: 8, spd: 10 } } },
-    { unit: null },
-    { unit: null },
-    { unit: null },
-    { unit: null },
-    { unit: null },
-  ],
-}
+const gameManager = new GameManager({
+  playerId: 'player-1',
+  aiId: 'ai-1',
+  difficulty: 'normal',
+})
+
+// Iniciar a partida automaticamente
+gameManager.dispatch({ type: 'START_MATCH', payload: { difficulty: 'normal' } })
 
 // ---------------------------------------------------------------------------
-// Callbacks da UI → Game Core
+// Callbacks da UI → Game Core (via dispatcher)
 // ---------------------------------------------------------------------------
 
 function onSquareSelect(square, piece) {
-  console.log('[Game Core] Solicitação de seleção:', square, piece)
-  state.selectedSquare = square
+  const { row, col } = square
+  const result = gameManager.dispatch({
+    type: 'SELECT_SQUARE',
+    payload: { row, col },
+  })
+
+  if (!result.ok) {
+    console.warn('[Game Core] Seleção rejeitada:', result.reason)
+  }
   render()
 }
 
-function onBuy(item) {
-  console.log('[Game Core] Solicitação de compra:', item)
-  alert(`Compra solicitada: ${item.name} (${item.price} ◈). O Game Core deve validar saldo e estoque.`)
+function onGetLegalMoves(square) {
+  const { row, col } = square
+  const result = gameManager.dispatch({
+    type: 'GET_LEGAL_MOVES',
+    payload: { row, col },
+  })
+  return result.ok ? result.data.legalMoves : []
 }
 
-function onReserveSelect(unit, index) {
-  console.log('[Game Core] Reserva selecionada:', unit, index)
-}
+function onRequestMove(from, to) {
+  const result = gameManager.dispatch({
+    type: 'REQUEST_MOVE',
+    payload: {
+      fromRow: from.row,
+      fromCol: from.col,
+      toRow: to.row,
+      toCol: to.col,
+    },
+  })
 
-function onCombine() {
-  console.log('[Game Core] Solicitação de evolução (combinar unidades)')
-  alert('Evolução solicitada. O Game Core deve validar 3 unidades iguais e nível.')
+  if (!result.ok) {
+    console.warn('[Game Core] Movimento rejeitado:', result.reason)
+    // Não alterar estado visual — o GameState oficial não foi modificado
+  }
+
+  if (result.data && result.data.captureIdentified) {
+    console.info('[Game Core] Captura identificada, aguardando CombatEngine (M3):', result.data.captureInfo)
+  }
+
+  render()
 }
 
 function onThemeToggle() {
@@ -92,19 +96,41 @@ function onThemeToggle() {
 }
 
 function onConfirmTurn() {
-  console.log('[Game Core] Confirmar turno — avançar fase')
-  alert('Turno confirmado. O Game Core deve processar a transição de fase.')
+  // No M1, a confirmação de turno acontece automaticamente após REQUEST_MOVE
+  // Este botão está disponível para a fase de gestão (M4+)
+  console.info('[Game Core] Confirmar turno — gerenciado automaticamente no M1')
 }
 
 function onSettings() {
   alert('Abrir configurações (tema, áudio, animações).')
 }
 
+function onBuy(item) {
+  const result = gameManager.dispatch({
+    type: 'BUY_UNIT',
+    payload: { offerId: item.id },
+  })
+  // BUY_UNIT não está implementado no M1 — será rejeitado com erro controlado
+  if (!result.ok) {
+    alert(`Loja: ${result.reason}. (Disponível a partir do M4)`)
+  }
+}
+
+function onReserveSelect(unit, index) {
+  console.info('[Game Core] Reserva selecionada:', unit, index)
+}
+
+function onCombine() {
+  alert('Evolução solicitada. Disponível a partir do M4.')
+}
+
 // ---------------------------------------------------------------------------
-// Render
+// Render — lê o estado oficial do GameManager e renderiza a UI
 // ---------------------------------------------------------------------------
 
 function buildLeftPanel() {
+  const state = gameManager.getState()
+
   return Panel({
     title: 'SEU EXÉRCITO',
     kicker: 'JOGADOR 01',
@@ -122,16 +148,30 @@ function buildLeftPanel() {
       })(),
       StatGrid({
         stats: [
-          { label: 'MOEDAS', value: `${state.coins} ◈`, gold: true },
-          { label: 'UNIDADES', value: '11 / 16' },
+          { label: 'MOEDAS', value: `${state.player.coins} ◈`, gold: true },
+          { label: 'UNIDADES', value: `${state.player.units.length} / 16` },
           { label: 'VITÓRIAS', value: '08' },
           { label: 'DERROTAS', value: '03' },
         ],
       }),
       SectionLabel('UNIDADE SELECIONADA'),
-      UnitCard({ unit: state.selectedUnit, selected: true }),
-      SectionLabel('ATRIBUTOS'),
-      UnitStats({ stats: state.selectedUnit.stats }),
+      (() => {
+        const state = gameManager.getState()
+        if (!state.selectedSquare) {
+          return SectionLabel('Nenhuma peça selecionada')
+        }
+        const piece = state.board[state.selectedSquare.row]?.[state.selectedSquare.col]
+        if (!piece) return SectionLabel('Casa vazia')
+        return UnitCard({ unit: piece, selected: true })
+      })(),
+      SectionLabel('FASE ATUAL'),
+      (() => {
+        const state = gameManager.getState()
+        return document.createElement('div')
+          .appendChild(document.createTextNode(
+            `${state.phase} · Turno ${state.turn} · ${state.activeSide}`
+          ))
+      })(),
     ],
   })
 }
@@ -141,31 +181,8 @@ function buildCenter() {
   const boardMount = document.createElement('div')
   center.appendChild(boardMount)
 
-  const bottom = document.createElement('div')
-  bottom.className = 'ct-bottom-panels'
-  bottom.append(
-    Shop({
-      currency: state.coins,
-      items: [
-        { id: 'pawn', type: 'pawn', name: 'Soldado', price: 3, art: '♟' },
-        { id: 'knight', type: 'knight', name: 'Cavaleiro', price: 6, art: '♞' },
-        { id: 'bishop', type: 'bishop', name: 'Oráculo', price: 6, art: '✧' },
-        { id: 'rook', type: 'rook', name: 'Guardião', price: 8, art: '♜' },
-        { id: 'queen', type: 'queen', name: 'Soberana', price: 10, art: '♛' },
-      ],
-      onBuy,
-    }),
-    Reserve({
-      slots: state.reserve,
-      capacity: 8,
-      onSelect: onReserveSelect,
-      onCombine,
-      canCombine: true,
-    })
-  )
-  center.appendChild(bottom)
-
   function renderBoard() {
+    const state = gameManager.getState()
     boardMount.replaceChildren(
       GameBoard({
         board: state.board,
@@ -179,6 +196,8 @@ function buildCenter() {
   }
   renderBoard()
 
+  // Expor renderBoard para uso externo se necessário
+  center.renderBoard = renderBoard
   return center
 }
 
@@ -199,9 +218,10 @@ function buildRightPanel() {
       })(),
       SectionLabel('FASE ATUAL'),
       (() => {
+        const state = gameManager.getState()
         const box = document.createElement('div')
         box.className = 'ct-stat'
-        box.innerHTML = `<strong style='font-size:11px'>${state.phase}</strong><div style='font-size:10px;color:var(--ct-muted);margin-top:5px'>Selecione uma unidade e escolha seu próximo movimento.</div>`
+        box.innerHTML = `<strong style='font-size:11px'>${state.phase}</strong><div style='font-size:10px;color:var(--ct-muted);margin-top:5px'>Turno ${state.turn} · Lado: ${state.activeSide}</div>`
         return box
       })(),
       Button({ label: 'Confirmar turno →', variant: 'primary', full: true, onClick: onConfirmTurn }),
@@ -209,11 +229,7 @@ function buildRightPanel() {
   })
 
   const log = BattleLog({
-    entries: [
-      { icon: '⚔', message: 'Cavaleiro derrotou um Soldado inimigo.', time: 'Turno 05 · +2 moedas' },
-      { icon: '◈', message: 'Você recebeu 2 moedas pela vitória.', time: 'Turno 05 · Economia' },
-      { icon: '⬆', message: 'Dois Soldados foram combinados.', time: 'Turno 04 · Reserva' },
-    ],
+    entries: [],
     onViewAll: () => alert('Abrir tela de histórico'),
   })
 
@@ -222,9 +238,10 @@ function buildRightPanel() {
 }
 
 function buildTopBar() {
+  const state = gameManager.getState()
   return TopBar({
-    coins: state.coins,
-    match: state.matchId,
+    coins: state.player.coins,
+    match: state.id,
     difficulty: state.difficulty,
     onThemeToggle,
     onSettings,
@@ -232,12 +249,13 @@ function buildTopBar() {
 }
 
 function render() {
+  const state = gameManager.getState()
   const appRoot = document.getElementById('app')
   appRoot.replaceChildren(
     GameLayout({
       title: 'O Cerco das Terras Antigas',
       eyebrow: `CAMPO DE BATALHA · TURNO ${state.turn}`,
-      turnLabel: `● SEU TURNO · ${state.phase}`,
+      turnLabel: `${state.phase.toUpperCase()} · ${state.activeSide.toUpperCase()}`,
       topbar: buildTopBar(),
       left: buildLeftPanel(),
       center: buildCenter(),
@@ -246,4 +264,8 @@ function render() {
   )
 }
 
+// Inicial render
 render()
+
+// Expor gameManager globalmente para depuração no console do navegador
+window.__chessTactics = { gameManager }
